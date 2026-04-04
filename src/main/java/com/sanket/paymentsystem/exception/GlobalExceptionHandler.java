@@ -30,27 +30,8 @@ public class GlobalExceptionHandler {
                 .body(new ApiResponse<>("Something went wrong", null));
     }
 
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ApiResponse<?>> handleUserNotFound(UserNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new ApiResponse<>(ex.getMessage(), null));
-    }
-
-    @ExceptionHandler(WalletNotFoundException.class)
-    public ResponseEntity<ApiResponse<?>> handleWalletNotFound(WalletNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new ApiResponse<>(ex.getMessage(), null));
-    }
-
-    @ExceptionHandler(IllegalTransactionException.class)
-    public ResponseEntity<ApiResponse<?>> handleIllegalTransaction(IllegalTransactionException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ApiResponse<>(ex.getMessage(), null));
-    }
-
-    @ExceptionHandler(InsufficientBalanceException.class)
-    public ResponseEntity<ApiResponse<?>> handleBalance(InsufficientBalanceException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ApiResponse<>(ex.getMessage(), null));
+    @ExceptionHandler(InvalidPasswordException.class)
+    public ResponseEntity<ApiResponse<?>> handleInvalidPassword(InvalidPasswordException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiResponse<>(ex.getMessage(), null));
     }
 }

@@ -1,12 +1,16 @@
 package com.sanket.paymentsystem.service;
 
 import com.sanket.paymentsystem.dto.LoginRequestDto;
+import com.sanket.paymentsystem.dto.LoginResponseDto;
 import com.sanket.paymentsystem.dto.SignupRequestDto;
+import com.sanket.paymentsystem.dto.UserResponseDto;
+import com.sanket.paymentsystem.exception.InvalidPasswordException;
+import com.sanket.paymentsystem.mapper.UserMapper;
 import com.sanket.paymentsystem.model.User;
-import com.sanket.paymentsystem.model.Wallet;
 import com.sanket.paymentsystem.repository.UserRepository;
-import com.sanket.paymentsystem.repository.WalletRepository;
 import com.sanket.paymentsystem.security.JwtUtil;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,10 +22,10 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
-    private final WalletRepository walletRepository;
+    private final WalletService walletService;
 
-    public User signup(SignupRequestDto request) {
-
+    @Transactional
+    public UserResponseDto signup(SignupRequestDto request) {
         User user=User.builder()
                 .name(request.getName())
                 .email(request.getEmail())
@@ -29,25 +33,24 @@ public class AuthService {
                 .build();
 
         userRepository.save(user);
-
-        Wallet wallet=Wallet.builder()
-                .user(user)
-                .balance(100.0)
-                .build();
-
-        walletRepository.save(wallet);
-
-        return user;
+        walletService.createWallet(user);
+        return UserMapper.toDTO(user);
     }
 
-    public String login(LoginRequestDto request) {
+    public LoginResponseDto login(LoginRequestDto request) {
         User user=userRepository.findByEmail(request.getEmail())
-                .orElseThrow(()->new RuntimeException("User not found"));
+                .orElseThrow(()->new EntityNotFoundException("User not found"));
 
         if(!passwordEncoder.matches(request.getPassword(),user.getPassword())) {
-            throw new RuntimeException("Invalid password");
+            throw new InvalidPasswordException("Password is wrong");
         }
 
-        return jwtUtil.generateToken(user.getEmail());
+        String accessToken = jwtUtil.generateToken(user.getEmail());
+
+        UserResponseDto userResponseDto = UserMapper.toDTO(user);
+        LoginResponseDto dto = new LoginResponseDto();
+        dto.setAccessToken(accessToken);
+        dto.setUser(userResponseDto);
+        return dto;
     }
 }

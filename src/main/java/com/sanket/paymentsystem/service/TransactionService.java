@@ -2,10 +2,6 @@ package com.sanket.paymentsystem.service;
 
 import com.sanket.paymentsystem.dto.TransactionRequestDto;
 import com.sanket.paymentsystem.dto.TransactionResponseDto;
-import com.sanket.paymentsystem.exception.IllegalTransactionException;
-import com.sanket.paymentsystem.exception.InsufficientBalanceException;
-import com.sanket.paymentsystem.exception.UserNotFoundException;
-import com.sanket.paymentsystem.exception.WalletNotFoundException;
 import com.sanket.paymentsystem.mapper.TransactionMapper;
 import com.sanket.paymentsystem.model.*;
 import com.sanket.paymentsystem.repository.*;
@@ -14,9 +10,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,23 +32,23 @@ public class TransactionService {
         }
     
         User sender = userRepository.findByEmail(senderEmail)
-                .orElseThrow(() -> new UserNotFoundException("Sender not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Sender not found"));
     
         User receiver = userRepository.findByEmail(request.getReceiverEmail())
-                .orElseThrow(() -> new UserNotFoundException("Receiver not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Receiver not found"));
     
         if (sender.getId().equals(receiver.getId())) {
-            throw new IllegalTransactionException("Cannot transfer to self");
+            throw new IllegalArgumentException("Cannot transfer to self");
         }
     
         Wallet senderWallet = walletRepository.findByUser(sender)
-                .orElseThrow(() -> new WalletNotFoundException("Sender wallet not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Sender wallet not found"));
     
         Wallet receiverWallet = walletRepository.findByUser(receiver)
-                .orElseThrow(() -> new WalletNotFoundException("Receiver wallet not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Receiver wallet not found"));
     
         if (senderWallet.getBalance() < request.getAmount()) {
-            throw new InsufficientBalanceException("Insufficient balance");
+            throw new IllegalArgumentException("Insufficient balance");
         }
     
         senderWallet.setBalance(senderWallet.getBalance() - request.getAmount());
@@ -75,7 +69,7 @@ public class TransactionService {
 
     public List<TransactionResponseDto> getAllTransactionsByEmail(String senderEmail) {
         User sender = userRepository.findByEmail(senderEmail)
-                .orElseThrow(() -> new RuntimeException("sender not found"));
+                .orElseThrow(() -> new EntityNotFoundException("sender not found"));
         
         return transactionRepository.findBySender(sender)
                 .stream()
